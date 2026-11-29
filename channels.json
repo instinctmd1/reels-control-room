@@ -1,0 +1,6 @@
+{"channels": [
+  {"name": "ONE TANK", "repo": "instinctmd1/onetank-queue", "instagram": "onetank.story", "youtube": "@onetankstory",
+   "goals": {"followers": 1000, "subscribers": 1000, "views_per_reel": 10000}},
+  {"name": "FLOOR 100", "repo": "instinctmd1/floor100-queue", "instagram": "floor100.story", "youtube": null,
+   "goals": {"followers": 1000, "subscribers": 1000, "views_per_reel": 10000}}
+]}

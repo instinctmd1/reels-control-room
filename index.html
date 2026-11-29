@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0A0A0B">
+<title>Reels Control Room</title>
+<meta name="description" content="Live numbers for the ONE TANK and FLOOR 100 story channels.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230A0A0B'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23FF5A1F'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0A0A0B;
+    --ink-2: #121214;
+    --ink-3: #1A1A1D;
+    --bone: #EDE6DA;
+    --bone-dim: #A8A196;
+    --line: rgba(237, 230, 218, .14);
+    --line-strong: rgba(237, 230, 218, .32);
+    --signal: #FF5A1F;
+    --r-lg: 22px;
+    --r-md: 14px;
+    --r-sm: 9px;
+    --display: "Anton", "Impact", "Arial Narrow", sans-serif;
+    --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    --ease: cubic-bezier(.2, .75, .2, 1);
+    color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--ink);
+    color: var(--bone);
+    font: 400 1rem/1.5 var(--body);
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+  /* faint paper grain, so the black is not dead flat */
+  body::before {
+    content: "";
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    opacity: .06;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .9 0 0 0 0 .85 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--bone); outline-offset: 3px; border-radius: 6px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .wrap { position: relative; z-index: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 16px 64px; }
+
+  /* ---------- top of the page ---------- */
+  .top { padding: 28px 0 8px; }
+  .bar-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+  .eyebrow { font: 500 .75rem/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--bone-dim); display: inline-flex; align-items: center; gap: .6rem; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bone); flex: none; }
+  .dot.pulse { animation: pulse 2.6s ease-in-out infinite; }
+  .dot.hollow { background: transparent; box-shadow: inset 0 0 0 1.5px var(--bone-dim); }
+  .dot.square { border-radius: 2px; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+  .btn {
+    appearance: none; cursor: pointer;
+    min-height: 44px; padding: 0 18px;
+    background: transparent; color: var(--bone);
+    border: 1px solid var(--line-strong); border-radius: 99px;
+    font: 500 .8rem/1 var(--mono); letter-spacing: .06em; text-transform: uppercase;
+    display: inline-flex; align-items: center; gap: .55rem;
+    transition: transform .25s var(--ease), border-color .25s, background .25s;
+  }
+  .btn:hover { border-color: var(--bone); background: rgba(237, 230, 218, .06); }
+  .btn:active { transform: scale(.97); }
+  .btn[aria-busy="true"] { opacity: .65; cursor: progress; }
+  .btn svg { width: 14px; height: 14px; }
+  .btn[aria-busy="true"] svg { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  h1 {
+    margin: 22px 0 0;
+    font: 400 clamp(2.4rem, 10.5vw, 5.2rem)/.92 var(--display);
+    letter-spacing: .01em; text-transform: uppercase;
+  }
+  .hero { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line-strong); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 26px; }
+  .hero-num { font: 400 clamp(5rem, 27vw, 9.5rem)/.82 var(--display); font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+  .hero-copy { flex: 1 1 220px; padding-bottom: .35rem; min-width: 0; }
+  .hero-line { font: 600 1.25rem/1.25 var(--body); margin: 0; }
+  .hero-sub { margin: .45rem 0 0; color: var(--bone-dim); font-size: .95rem; }
+  .hero-delta { margin-top: .7rem; font: 700 .9rem/1.2 var(--mono); color: var(--signal); }
+  .hero-delta small { font-weight: 400; color: var(--bone-dim); }
+
+  /* ---------- the two files ---------- */
+  .files { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; margin-top: 44px; }
+  @media (min-width: 980px) { .files { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; align-items: start; } }
+  @media (min-width: 640px) { .wrap { padding: 0 28px 80px; } }
+
+  .file { container-type: inline-size; }
+  .file-tab {
+    display: inline-flex; align-items: center; gap: .65rem;
+    padding: .7rem 1.1rem .75rem;
+    background: var(--ink-2);
+    border: 1px solid var(--line); border-bottom: 0; border-radius: 14px 14px 0 0;
+    font: 500 .75rem/1 var(--mono); letter-spacing: .13em; text-transform: uppercase; color: var(--bone-dim);
+    position: relative; z-index: 1; margin-bottom: -1px;
+  }
+  .file-body {
+    background: var(--ink-2);
+    border: 1px solid var(--line);
+    border-radius: 0 var(--r-lg) var(--r-lg) var(--r-lg);
+    padding: 22px 16px 26px;
+  }
+  @container (min-width: 520px) { .file-body { padding: 28px 26px 32px; } }
+
+  .name { margin: 0; font: 400 clamp(2.2rem, 12cqw, 3.3rem)/1 var(--display); text-transform: uppercase; letter-spacing: .015em; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: 0 16px;
+    border: 1px solid var(--line-strong); border-radius: 99px; text-decoration: none;
+    font: 500 .85rem/1 var(--body);
+    transition: transform .25s var(--ease), border-color .25s, background .25s;
+  }
+  .pill:hover { transform: translateY(-2px); border-color: var(--bone); background: rgba(237, 230, 218, .06); }
+  .pill svg { width: 13px; height: 13px; opacity: .75; }
+  .pill .mono { font: 500 .78rem var(--mono); color: var(--bone-dim); }
+  .stamp-line { margin: 14px 0 0; font: 400 .78rem/1.5 var(--mono); color: var(--bone-dim); letter-spacing: .02em; }
+
+  .sec { margin-top: 32px; }
+  .sec-h {
+    display: flex; align-items: center; gap: .8rem; margin: 0 0 14px;
+    font: 500 .75rem/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--bone-dim);
+  }
+  .sec-h::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+  .paused {
+    margin-top: 20px; padding: 14px 16px; border-radius: var(--r-md);
+    background: var(--bone); color: var(--ink);
+  }
+  .paused b { font: 700 .75rem/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; display: block; margin-bottom: .45rem; }
+  .paused p { margin: 0; font-weight: 500; }
+  .note { margin: 14px 0 0; font-size: .85rem; color: var(--bone-dim); }
+
+  /* ---------- big numbers ---------- */
+  .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .tile {
+    background: var(--ink-3); border: 1px solid var(--line); border-radius: var(--r-md);
+    padding: 14px 14px 13px; min-width: 0;
+    transition: transform .3s var(--ease), border-color .3s;
+  }
+  .lbl { font: 500 .75rem/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--bone-dim); }
+  .big { font: 400 clamp(2.5rem, 17cqw, 3.7rem)/1.02 var(--display); font-variant-numeric: tabular-nums; margin: .4rem 0 .3rem; letter-spacing: .01em; }
+  .big.m { font-size: clamp(2.1rem, 13.5cqw, 3.1rem); }
+  .big.s { font-size: clamp(1.7rem, 10.5cqw, 2.5rem); }
+  .big.xs { font-size: clamp(1.4rem, 8cqw, 2rem); }
+  .big.off { color: var(--bone-dim); }
+  .delta { font: 700 .85rem/1.2 var(--mono); color: var(--signal); }
+  .delta.flat { color: var(--bone-dim); font-weight: 500; }
+  .delta small { display: block; font: 400 .75rem/1.3 var(--mono); color: var(--bone-dim); margin-top: .15rem; }
+  .tile .sub { font-size: .85rem; color: var(--bone-dim); line-height: 1.35; }
+
+  /* ---------- goals ---------- */
+  .goal + .goal { margin-top: 18px; }
+  .goal-top { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 14px; flex-wrap: wrap; }
+  .goal-name { font-weight: 600; }
+  .goal-val { font: 500 .85rem/1.3 var(--mono); }
+  .goal-val b { font-weight: 700; }
+  .meter { height: 14px; margin-top: 9px; background: var(--ink-3); border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
+  .fill { display: block; width: 100%; height: 100%; background: var(--signal); clip-path: inset(0 100% 0 0 round 99px); transition: clip-path 1.2s var(--ease); }
+  .go .fill { clip-path: inset(0 calc(100% - var(--pct)) 0 0 round 99px); }
+  .goal-note { margin: .45rem 0 0; font-size: .85rem; color: var(--bone-dim); }
+
+  /* ---------- chart ---------- */
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 8px; font: 500 .75rem/1.2 var(--mono); color: var(--bone-dim); }
+  .legend span { display: inline-flex; align-items: center; gap: .5rem; }
+  .legend i { width: 22px; height: 0; border-top: 3px solid var(--bone); display: inline-block; }
+  .legend i.d { border-top: 3px dashed var(--bone-dim); }
+  .chart { width: 100%; min-height: 156px; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart text { font-family: var(--mono); font-size: 11.5px; fill: var(--bone-dim); }
+  .chart text.val { fill: var(--bone); font-weight: 700; }
+  .chart.animate .drawn { animation: draw 1.4s var(--ease) .5s backwards; }
+  @keyframes draw { from { clip-path: inset(-10px 100% -10px -10px); } to { clip-path: inset(-10px -40px -10px -10px); } }
+
+  /* ---------- lists ---------- */
+  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .q, .post {
+    display: grid; gap: 8px 14px; padding: 13px 14px; min-height: 44px;
+    background: var(--ink-3); border: 1px solid var(--line); border-radius: var(--r-md);
+    text-decoration: none; color: inherit; position: relative;
+    transition: transform .3s var(--ease), border-color .3s, background .3s;
+  }
+  .q { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .q-when { text-align: right; font: 500 .8rem/1.35 var(--mono); }
+  .q-when small { display: block; color: var(--bone-dim); font-size: .75rem; }
+  .tag { display: inline-block; margin-top: .45rem; padding: .22rem .55rem; border: 1px solid var(--line-strong); border-radius: 99px; font: 500 .72rem/1.2 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--bone-dim); }
+  .t-main { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+  .t-sub { font: 400 .78rem/1.4 var(--mono); color: var(--bone-dim); margin-top: .25rem; }
+
+  .post { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+  .post .go-out { width: 14px; height: 14px; margin-top: .25rem; opacity: .6; transition: transform .3s var(--ease), opacity .3s; }
+  .stats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding-top: 10px; border-top: 1px dashed var(--line); }
+  .stats div { min-width: 0; }
+  .stats dt { font: 500 .72rem/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--bone-dim); }
+  .stats dd { margin: .15rem 0 0; font: 700 1.05rem/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+  .redact { display: inline-block; min-width: 2.2em; text-align: center; background: rgba(237, 230, 218, .16); color: var(--bone-dim); border-radius: 4px; padding: 0 .35em; }
+  .post.best { border-color: var(--signal); box-shadow: inset 4px 0 0 var(--signal); }
+  .best-tag { display: inline-block; margin-bottom: .5rem; padding: .22rem .55rem; border-radius: 99px; background: var(--signal); color: var(--ink); font: 700 .72rem/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+  .empty-line { margin: 0; padding: 14px; border: 1px dashed var(--line-strong); border-radius: var(--r-md); color: var(--bone-dim); font-size: .92rem; }
+  @container (min-width: 520px) {
+    .post { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
+    .post > div:first-child { grid-column: 1; grid-row: 1; }
+    .post .stats { grid-column: 2; grid-row: 1; grid-template-columns: repeat(3, 4.2rem); padding-top: 0; border-top: 0; }
+    .post .go-out { grid-column: 3; grid-row: 1; margin-top: 0; }
+  }
+  @media (hover: hover) {
+    .tile:hover, .q:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+    .post:hover { transform: translateY(-2px); border-color: var(--line-strong); background: #202024; }
+    .post.best:hover { border-color: var(--signal); }
+    .post:hover .go-out { transform: translate(2px, -2px); opacity: 1; }
+  }
+
+  /* ---------- states ---------- */
+  .empty { padding: 26px 4px 6px; }
+  .stamp {
+    display: inline-block; transform: rotate(-3deg);
+    padding: .65rem 1.1rem; border: 2px dashed var(--line-strong); border-radius: 10px;
+    font: 700 1rem/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--bone-dim);
+  }
+  .empty p { margin: 20px 0 0; max-width: 34em; }
+  .empty .small { color: var(--bone-dim); font-size: .9rem; margin-top: .5rem; }
+  details.errs { margin-top: 26px; color: var(--bone-dim); font-size: .85rem; }
+  details.errs summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font: 500 .75rem/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+  details.errs ul { margin: 0; padding-left: 1.1rem; }
+  .page-err { margin-top: 36px; padding: 20px; border: 1px solid var(--line-strong); border-radius: var(--r-md); }
+  .page-err p { margin: 0 0 14px; }
+  .foot { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--bone-dim); font-size: .85rem; max-width: 46em; }
+  .foot p { margin: 0 0 .5rem; }
+
+  /* ---------- entrance motion ---------- */
+  .rise { animation: rise .8s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 110ms); }
+  .enter .sec, .enter .name, .enter .links, .enter .paused, .enter .empty { animation: rise .75s var(--ease) backwards; animation-delay: calc(var(--s, 0) * 90ms + 250ms); }
+  @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .fill { clip-path: inset(0 calc(100% - var(--pct)) 0 0 round 99px) !important; }
+  }
+  noscript p { margin: 30px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="bar-row">
+      <span class="eyebrow"><span class="dot pulse" aria-hidden="true"></span><span id="checked" aria-live="polite">Checking the numbers</span></span>
+      <button class="btn" id="refresh" type="button">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.9-4.15"/><path d="M13.5 2.5v3h-3"/></svg>
+        <span>Refresh now</span>
+      </button>
+    </div>
+    <h1 class="rise">Reels Control Room</h1>
+    <div class="hero rise" style="--i:1">
+      <div class="hero-num"><span class="num" id="total" data-key="total">0</span></div>
+      <div class="hero-copy">
+        <p class="hero-line" id="hero-line">Loading your channels</p>
+        <p class="hero-sub" id="hero-sub"></p>
+        <p class="hero-delta" id="hero-delta" hidden></p>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <noscript><p>This page needs JavaScript switched on to show the numbers.</p></noscript>
+    <div class="files" id="files"></div>
+    <div id="page-err"></div>
+  </main>
+
+  <footer class="foot">
+    <p>The numbers come from each channel's own accounts and refresh about once an hour. This page checks again every 5 minutes while it is open.</p>
+    <p>Times are in your own time zone.</p>
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const params = new URLSearchParams(location.search);
+  const DEMO = params.get("demo") === "1";
+  const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const REFRESH_MS = 5 * 60 * 1000;
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const filesEl = $("#files");
+  const store = {};          // repo -> { status, d, raw, stale, rendered }
+  const nums = {};           // key -> last number shown, so changes settle from the old value
+  let cfg = null;
+  let lastCheck = null;
+  let loading = false;
+  let timer = null;
+
+  /* ---------- small helpers ---------- */
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const escRe = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const safeUrl = u => /^https?:\/\//i.test(u || "") ? u : "#";
+  const isNum = v => typeof v === "number" && isFinite(v);
+  const fmtN = n => Math.round(n).toLocaleString();
+  const plural = (n, one, many) => n === 1 ? one : many;
+
+  const ICON_OUT = '<svg class="go-out" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10 10 4M5 4h5v5"/></svg>';
+  const ICON_OUT_SM = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10 10 4M5 4h5v5"/></svg>';
+
+  /* ---------- time, in the viewer's own zone ---------- */
+  const timeOf = d => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+    .replace(/[\s  ]*([ap])\.?m\.?/i, (_, a) => " " + a.toLowerCase() + "m");
+  const sod = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+
+  function fmtWhen(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return "time unknown";
+    const diff = Math.round((sod(d) - sod(new Date())) / 864e5);
+    const t = timeOf(d);
+    if (diff === 0) return "today " + t;
+    if (diff === -1) return "yesterday " + t;
+    if (diff === 1) return "tomorrow " + t;
+    return d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }) + " " + t;
+  }
+  function relText(iso) {
+    const ms = new Date(iso) - Date.now();
+    if (isNaN(ms)) return "";
+    const future = ms > 0;
+    const mins = Math.round(Math.abs(ms) / 60000);
+    let body;
+    if (mins < 1) return future ? "any moment now" : "just now";
+    if (mins < 60) body = mins + " min";
+    else if (mins < 180) { const h = Math.floor(mins / 60), m = mins % 60; body = h + " h" + (m ? " " + m + " min" : ""); }
+    else if (mins < 48 * 60) body = Math.round(mins / 60) + " h";
+    else body = Math.round(mins / 1440) + " days";
+    return future ? "in " + body : body + " ago";
+  }
+  function updText(iso) {
+    const age = Date.now() - new Date(iso);
+    return "Updated " + relText(iso) + (age > 3 * 36e5 ? " · older than usual" : "");
+  }
+  function timeEl(iso, kind, cls = "") {
+    return `<time class="${cls}" datetime="${esc(iso)}" data-k="${kind}">${esc(textFor(iso, kind))}</time>`;
+  }
+  function textFor(iso, kind) {
+    if (kind === "when") return fmtWhen(iso);
+    if (kind === "upd") return updText(iso);
+    if (kind === "due") { const late = new Date(iso) < Date.now(); return late ? "was due " + relText(iso) : relText(iso); }
+    return relText(iso);
+  }
+  function tick() {
+    document.querySelectorAll("time[data-k]").forEach(el => { el.textContent = textFor(el.getAttribute("datetime"), el.dataset.k); });
+    if (lastCheck) $("#checked").textContent = "Checked " + relText(new Date(lastCheck).toISOString());
+  }
+
+  /* ---------- titles: readable, no channel-name clutter ---------- */
+  function titleCase(s) {
+    if (s !== s.toUpperCase()) return s;
+    const small = new Set(["of", "the", "a", "an", "and", "in", "on", "to"]);
+    return s.toLowerCase().split(" ").map((w, i) => (i && small.has(w)) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  }
+  function parseTitle(raw, chName) {
+    const s = String(raw || "").trim();
+    if (!s) return { main: "Untitled", sub: "" };
+    const strip = x => x.replace(new RegExp("^" + escRe(chName) + "\\s*[:\\-\\u2013\\u2014]\\s*", "i"), "").trim();
+    // "Part 1/6 · ONE TANK: THE LAST RACE"
+    let m = s.match(/^Part\s+(\d+)\s*\/\s*(\d+)\s*[·•|\-–—]\s*(.+)$/i);
+    if (m) return { main: titleCase(strip(m[3])), sub: `Part ${m[1]} of ${m[2]}` };
+    // "Hook line | ONE TANK: THE LAST RACE, Part 3"
+    m = s.match(/^(.*?)\s*\|\s*(.+)$/);
+    if (m && m[1]) {
+      const tail = strip(m[2]);
+      const pm = tail.match(/^(.*?),?\s*Part\s+(\d+)(?:\s*(?:\/|of)\s*(\d+))?\s*$/i);
+      const series = pm ? pm[1] : tail;
+      const part = pm ? `Part ${pm[2]}` + (pm[3] ? ` of ${pm[3]}` : "") : "";
+      return { main: m[1], sub: [titleCase(series), part].filter(Boolean).join(" · ") };
+    }
+    return { main: titleCase(strip(s)), sub: "" };
+  }
+
+  /* ---------- fetching ---------- */
+  async function getJSON(url) {
+    const r = await fetch(url, { cache: "no-store" });
+    if (!r.ok) { const e = new Error("HTTP " + r.status); e.status = r.status; throw e; }
+    return r.json();
+  }
+  async function loadOne(ch) {
+    const repoName = String(ch.repo).split("/").pop();
+    const url = DEMO
+      ? `sample/${encodeURIComponent(repoName)}.json`
+      : `https://raw.githubusercontent.com/${ch.repo}/state/stats.json?t=${Date.now()}`;
+    const prev = store[ch.repo];
+    try {
+      const r = await fetch(url, { cache: "no-store" });
+      if (r.status === 404) { store[ch.repo] = { status: "none" }; return; }
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const text = await r.text();
+      const d = JSON.parse(text);
+      if (!d || typeof d !== "object") throw new Error("bad file");
+      store[ch.repo] = { status: "ok", d, raw: text, stale: false };
+    } catch (e) {
+      if (prev && prev.status === "ok") store[ch.repo] = { ...prev, stale: true };
+      else store[ch.repo] = { status: "error" };
+    }
+  }
+
+  async function loadAll() {
+    if (loading) return;
+    loading = true;
+    const btn = $("#refresh");
+    btn.setAttribute("aria-busy", "true");
+    btn.querySelector("span").textContent = "Checking";
+    try {
+      if (!cfg) {
+        try { cfg = await getJSON("channels.json"); $("#page-err").innerHTML = ""; }
+        catch (e) { showPageError(); return; }
+      }
+      const list = cfg.channels || [];
+      await Promise.all(list.map(loadOne));
+      lastCheck = Date.now();
+      renderAll(list);
+    } finally {
+      loading = false;
+      btn.removeAttribute("aria-busy");
+      btn.querySelector("span").textContent = "Refresh now";
+      tick();
+    }
+  }
+  function showPageError() {
+    $("#hero-line").textContent = "Couldn't load the channel list";
+    $("#hero-sub").textContent = "";
+    $("#page-err").innerHTML = `<div class="page-err"><p>The list of channels didn't load. Check your connection, then try again.</p><button class="btn" type="button" id="retry">Try again</button></div>`;
+    $("#retry").addEventListener("click", loadAll);
+  }
+
+  /* ---------- numbers that settle ---------- */
+  function setNum(el, to) {
+    const key = el.dataset.key;
+    const from = key in nums ? nums[key] : 0;
+    nums[key] = to;
+    if (REDUCED || from === to || !isFinite(to)) { el.textContent = fmtN(to); return; }
+    const dur = 1000, delay = key in nums && from !== 0 ? 0 : 300;
+    const t0 = performance.now() + delay;
+    el.textContent = fmtN(from);
+    const step = now => {
+      const p = Math.max(0, Math.min(1, (now - t0) / dur));
+      const e = 1 - Math.pow(1 - p, 4);
+      el.textContent = fmtN(from + (to - from) * e);
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    // background tabs pause animation frames: make sure the true number always lands
+    setTimeout(() => { if (nums[key] === to) el.textContent = fmtN(to); }, delay + dur + 200);
+  }
+  function settleIn(root) {
+    root.querySelectorAll(".num[data-to]").forEach(el => setNum(el, +el.dataset.to));
+  }
+
+  /* ---------- building each channel's file ---------- */
+  function deltaOf(cur, firstVal) {
+    if (!isNum(cur) || !isNum(firstVal)) return null;
+    return cur - firstVal;
+  }
+  function deltaHTML(n) {
+    if (n === null) return "";
+    if (n === 0) return `<div class="delta flat">No change yet<small>since first check</small></div>`;
+    const sign = n > 0 ? "+" : "−";
+    return `<div class="delta">${sign}${fmtN(Math.abs(n))}<small>since first check</small></div>`;
+  }
+  function tile(key, label, value, delta, offNote) {
+    if (!isNum(value)) {
+      return `<div class="tile"><div class="lbl">${label}</div><div class="big off" aria-label="not available">—</div><div class="sub">${offNote}</div></div>`;
+    }
+    const len = fmtN(value).length;
+    const size = len <= 3 ? "" : len <= 5 ? " m" : len <= 7 ? " s" : " xs";
+    return `<div class="tile"><div class="lbl">${label}</div><div class="big${size}"><span class="num" data-key="${key}" data-to="${value}">${fmtN(value)}</span></div>${deltaHTML(delta)}</div>`;
+  }
+  function goalRow(name, value, goal, unit, note, off) {
+    if (off) return `<div class="goal"><div class="goal-top"><span class="goal-name">${name}</span><span class="goal-val">${off}</span></div><div class="meter" aria-hidden="true"><span class="fill" style="--pct:0%"></span></div></div>`;
+    const pct = goal > 0 ? Math.min(100, value / goal * 100) : 0;
+    const shown = value > 0 ? Math.max(pct, 1.6) : 0;
+    const label = `${name}: ${fmtN(value)} of ${fmtN(goal)}${unit ? " " + unit : ""}`;
+    return `<div class="goal"><div class="goal-top"><span class="goal-name">${name}</span><span class="goal-val"><b>${fmtN(value)}</b> of ${fmtN(goal)}${unit ? " " + unit : ""}</span></div>
+      <div class="meter" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(value, goal)}"><span class="fill" style="--pct:${shown.toFixed(2)}%"></span></div>
+      ${note ? `<p class="goal-note">${note}</p>` : ""}</div>`;
+  }
+
+  function linksHTML(ch) {
+    const out = [];
+    if (ch.instagram) out.push(`<a class="pill" href="https://www.instagram.com/${encodeURIComponent(ch.instagram)}/" target="_blank" rel="noopener">Instagram <span class="mono">@${esc(ch.instagram)}</span>${ICON_OUT_SM}</a>`);
+    if (ch.youtube) out.push(`<a class="pill" href="https://www.youtube.com/${encodeURIComponent(ch.youtube).replace(/^%40/, "@")}" target="_blank" rel="noopener">YouTube <span class="mono">${esc(ch.youtube)}</span>${ICON_OUT_SM}</a>`);
+    return out.length ? `<div class="links">${out.join("")}</div>` : "";
+  }
+
+  function viewOf(ch, rec, isFirst) {
+    const tabLabel = (cls, text) => `<span class="file-tab"><span class="dot ${cls}" aria-hidden="true"></span>${text}</span>`;
+    const head = `<h2 class="name">${esc(ch.name)}</h2>${linksHTML(ch)}`;
+    const enter = isFirst ? " enter" : "";
+
+    if (rec.status !== "ok") {
+      const msg = rec.status === "none"
+        ? `${esc(ch.name)} has no numbers yet. This file fills in after its first post goes out.`
+        : `No numbers to show for ${esc(ch.name)} right now.`;
+      const small = rec.status === "none" ? "" : `<p class="small">The numbers didn't load. This page will try again in a few minutes.</p>`;
+      return `${tabLabel("hollow", "Channel file · not live yet")}
+        <div class="file-body${enter}">${head}<div class="empty" style="--s:2"><span class="stamp">Not live yet</span><p>${msg}</p>${small}</div></div>`;
+    }
+
+    const d = rec.d, ig = d.instagram || null, yt = d.youtube || null;
+    const goals = ch.goals || {};
+    const hist = (Array.isArray(d.history) ? d.history : []).filter(h => h && h.t && !isNaN(Date.parse(h.t))).sort((a, b) => Date.parse(a.t) - Date.parse(b.t));
+    const first = hist.length >= 2 ? hist[0] : null;
+    const last = hist.length ? hist[hist.length - 1] : null;
+    const igPosts = ig && Array.isArray(ig.posts) ? ig.posts.slice().sort((a, b) => Date.parse(b.at) - Date.parse(a.at)) : [];
+    const ytVids = yt && Array.isArray(yt.videos) ? yt.videos.slice().sort((a, b) => Date.parse(b.at) - Date.parse(a.at)) : [];
+    const queue = (Array.isArray(d.queue) ? d.queue : []).slice().sort((a, b) => Date.parse(a.due) - Date.parse(b.due));
+
+    // total likes: the history knows about reels that are no longer in the short list, so never show less than the list adds up to
+    const sumLikes = igPosts.reduce((a, p) => a + (isNum(p.likes) ? p.likes : 0), 0);
+    const igLikes = ig ? Math.max(sumLikes, last && isNum(last.ig_likes) ? last.ig_likes : 0) : null;
+    const f = ig && isNum(ig.followers) ? ig.followers : null;
+    const s = yt && isNum(yt.subscribers) ? yt.subscribers : null;
+    const v = yt && isNum(yt.total_views) ? yt.total_views : null;
+
+    const dF = first && f !== null ? deltaOf(f, first.followers) : null;
+    const dS = first && s !== null ? deltaOf(s, first.subscribers) : null;
+    const dV = first && v !== null ? deltaOf(v, first.yt_views) : null;
+    const dL = first && igLikes !== null ? deltaOf(igLikes, first.ig_likes) : null;
+
+    const k = ch.repo;
+    const tiles = `<div class="tiles">
+      ${tile(k + ":f", "Instagram followers", f, dF, ig ? "No count yet" : "Instagram isn't connected yet")}
+      ${tile(k + ":s", "YouTube subscribers", s, dS, "YouTube isn't connected yet")}
+      ${tile(k + ":v", "YouTube views, all time", v, dV, "YouTube isn't connected yet")}
+      ${tile(k + ":l", "Instagram likes, all time", igLikes, dL, "Instagram isn't connected yet")}
+    </div>`;
+
+    // best reel so far, from YouTube views and (when allowed) Instagram views
+    let best = 0, bestFrom = "";
+    ytVids.forEach(x => { if (isNum(x.views) && x.views > best) { best = x.views; bestFrom = "on YouTube"; } });
+    if (ig && ig.views_available) igPosts.forEach(x => { if (isNum(x.views) && x.views > best) { best = x.views; bestFrom = "on Instagram"; } });
+    const goalsHTML = [
+      goalRow("Followers", f ?? 0, goals.followers || 1000, "", "", f === null ? "Instagram not connected" : ""),
+      goalRow("Subscribers", s ?? 0, goals.subscribers || 1000, "", "", s === null ? "YouTube not connected" : ""),
+      goalRow("Best reel so far", best, goals.views_per_reel || 10000, "views", best ? `Your best one so far is ${bestFrom}.` : "No views counted yet.", "")
+    ].join("");
+
+    // growth chart
+    const hasF = f !== null, hasS = s !== null;
+    let chartHTML = "";
+    if (hist.length >= 2 && (hasF || hasS)) {
+      chartHTML = `<div class="legend" aria-hidden="true">${hasF ? '<span><i></i>Instagram followers</span>' : ""}${hasS ? '<span><i class="d"></i>YouTube subscribers</span>' : ""}</div><div class="chart" data-repo="${esc(k)}"></div>`;
+    } else {
+      chartHTML = `<p class="empty-line">The growth line shows up after the second check. Come back in an hour or so.</p>`;
+    }
+
+    // coming up
+    const qHTML = queue.length ? `<ul class="list">${queue.map(q => {
+      const t = parseTitle(q.title, ch.name);
+      return `<li class="q"><div><div class="t-main">${esc(t.main)}</div>${t.sub ? `<div class="t-sub">${esc(t.sub)}</div>` : ""}${q.youtube ? `<span class="tag">Also goes to YouTube</span>` : ""}</div>
+        <div class="q-when">${timeEl(q.due, "when")}<small>${timeEl(q.due, "due")}</small></div></li>`;
+    }).join("")}</ul>` : `<p class="empty-line">Nothing is lined up. Add more parts to the queue to keep posting.</p>`;
+
+    // post lists with a best marker
+    const bestIdx = (arr, metric) => {
+      if (arr.length < 2) return -1;
+      let bi = -1, bv = 0;
+      arr.forEach((p, i) => { const m = metric(p); if (m > bv) { bv = m; bi = i; } });
+      return bi;
+    };
+    const igBest = bestIdx(igPosts, p => (ig.views_available && isNum(p.views)) ? p.views : (isNum(p.likes) ? p.likes : 0));
+    const ytBest = bestIdx(ytVids, p => isNum(p.views) ? p.views : 0);
+    const statVal = (n, redact) => isNum(n) ? fmtN(n) : (redact ? `<span class="redact" aria-label="not available">—</span>` : "—");
+    const row = (p, i, bi, redactViews) => {
+      const t = parseTitle(p.title, ch.name);
+      const isBest = i === bi;
+      return `<li><a class="post${isBest ? " best" : ""}" href="${esc(safeUrl(p.link))}" target="_blank" rel="noopener">
+        <div>${isBest ? `<span class="best-tag">Best so far</span>` : ""}<div class="t-main">${esc(t.main)}</div><div class="t-sub">${t.sub ? esc(t.sub) + " · " : ""}${timeEl(p.at, "when")}</div></div>
+        ${ICON_OUT}
+        <dl class="stats"><div><dt>Likes</dt><dd>${statVal(p.likes)}</dd></div><div><dt>Comments</dt><dd>${statVal(p.comments)}</dd></div><div><dt>Views</dt><dd>${statVal(p.views, redactViews)}</dd></div></dl>
+      </a></li>`;
+    };
+    const viewsLocked = ig && ig.views_available === false;
+    const igHTML = !ig ? `<p class="empty-line">Instagram isn't connected yet.</p>`
+      : igPosts.length ? `<ul class="list">${igPosts.map((p, i) => row(p, i, igBest, viewsLocked)).join("")}</ul>` + (viewsLocked ? `<p class="note">Instagram views need one more permission; likes and comments are live.</p>` : "")
+      : `<p class="empty-line">No reels posted yet.</p>`;
+    const ytHTML = !yt ? `<p class="empty-line">YouTube isn't connected yet.</p>`
+      : ytVids.length ? `<ul class="list">${ytVids.map((p, i) => row(p, i, ytBest, false)).join("")}</ul>`
+      : `<p class="empty-line">No Shorts posted yet.</p>`;
+
+    const paused = typeof d.paused === "string" && d.paused.trim()
+      ? `<div class="paused" role="status" style="--s:1"><b>Posting is paused</b><p>${esc(d.paused)}</p></div>` : "";
+    const errs = Array.isArray(d.errors) && d.errors.length
+      ? `<details class="errs"><summary>Behind the scenes: ${d.errors.length} small ${plural(d.errors.length, "problem", "problems")}</summary><ul>${d.errors.map(e => `<li>${esc(e)}</li>`).join("")}</ul></details>` : "";
+    const stale = rec.stale ? ` · couldn't refresh just now, showing the last numbers` : "";
+    const updLine = d.updated ? `<p class="stamp-line">${timeEl(d.updated, "upd")}${stale}</p>` : (stale ? `<p class="stamp-line">Couldn't refresh just now, showing the last numbers.</p>` : "");
+
+    const live = !paused;
+    return `${tabLabel(live ? "pulse" : "square", live ? "Channel file · live" : "Channel file · paused")}
+      <div class="file-body${enter}">
+        ${head}${updLine}${paused}
+        <section class="sec" style="--s:2"><h3 class="sec-h">Right now</h3>${tiles}</section>
+        <section class="sec" style="--s:3"><h3 class="sec-h">Goals</h3>${goalsHTML}</section>
+        <section class="sec" style="--s:4"><h3 class="sec-h">Growth</h3>${chartHTML}</section>
+        <section class="sec" style="--s:5"><h3 class="sec-h">Coming up</h3>${qHTML}</section>
+        <section class="sec" style="--s:6"><h3 class="sec-h">Instagram reels</h3>${igHTML}</section>
+        <section class="sec" style="--s:7"><h3 class="sec-h">YouTube Shorts</h3>${ytHTML}</section>
+        ${errs}
+      </div>`;
+  }
+
+  /* ---------- chart, drawn by hand ---------- */
+  const chartData = {};
+  const drawnOnce = {};
+  function drawChart(wrap) {
+    const rec = chartData[wrap.dataset.repo];
+    if (!rec) return;
+    const { hist, hasF, hasS } = rec;
+    const W = Math.max(240, Math.floor(wrap.clientWidth || 300)), H = 160;
+    const pl = 38, pr = 34, pt = 14, pb = 30;
+    const pts = hist.map(h => ({ t: Date.parse(h.t), f: +h.followers || 0, s: +h.subscribers || 0 }));
+    const series = [];
+    if (hasF) series.push({ k: "f", dash: "", col: "var(--bone)", w: 2.6 });
+    if (hasS) series.push({ k: "s", dash: "6 5", col: "var(--bone-dim)", w: 2.6 });
+    let max = Math.max(1, ...pts.flatMap(p => series.map(se => p[se.k])));
+    const mag = Math.pow(10, Math.floor(Math.log10(max)));
+    const ymax = [1, 2, 5, 10].map(x => x * mag).find(x => x >= max);
+    const t0 = pts[0].t, t1 = pts[pts.length - 1].t, span = (t1 - t0) || 1;
+    const X = t => pl + (t - t0) / span * (W - pl - pr);
+    const Y = v => pt + (1 - v / ymax) * (H - pt - pb);
+    const grid = [0, ymax].map(v => `<line x1="${pl}" x2="${W - pr + 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(237,230,218,.16)" stroke-width="1"${v ? ' stroke-dasharray="2 4"' : ""}/><text x="${pl - 8}" y="${Y(v) + 4}" text-anchor="end">${fmtN(v)}</text>`).join("");
+    let ends = series.map(se => ({ se, y: Y(pts[pts.length - 1][se.k]), v: pts[pts.length - 1][se.k] }));
+    if (ends.length === 2 && Math.abs(ends[0].y - ends[1].y) < 14) {
+      const mid = (ends[0].y + ends[1].y) / 2;
+      const upper = ends[0].y <= ends[1].y ? 0 : 1;
+      ends[upper].ly = mid - 8; ends[1 - upper].ly = mid + 8;
+    }
+    const lines = series.map(se => {
+      const d = pts.map((p, i) => (i ? "L" : "M") + X(p.t).toFixed(1) + " " + Y(p[se.k]).toFixed(1)).join(" ");
+      const dots = pts.map(p => `<circle cx="${X(p.t).toFixed(1)}" cy="${Y(p[se.k]).toFixed(1)}" r="3.4" fill="var(--ink-2)" stroke="${se.col}" stroke-width="2"/>`).join("");
+      return `<path d="${d}" fill="none" stroke="${se.col}" stroke-width="${se.w}" stroke-linecap="round" stroke-linejoin="round"${se.dash ? ` stroke-dasharray="${se.dash}"` : ""}/>${dots}`;
+    }).join("");
+    const endLabels = ends.map(e => `<text class="val" x="${X(t1) + 10}" y="${(e.ly ?? e.y) + 4}">${fmtN(e.v)}</text>`).join("");
+    const summary = series.map(se => `${se.k === "f" ? "Instagram followers" : "YouTube subscribers"} went from ${fmtN(pts[0][se.k])} to ${fmtN(pts[pts.length - 1][se.k])}`).join(", and ");
+    const label = `${summary}, between ${fmtWhen(hist[0].t)} and ${fmtWhen(hist[hist.length - 1].t)}.`;
+    wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(label)}">
+      ${grid}<g class="drawn">${lines}${endLabels}</g>
+      <text x="${pl}" y="${H - 6}" text-anchor="start">${esc(fmtWhen(hist[0].t))}</text>
+      <text x="${W - pr + 8}" y="${H - 6}" text-anchor="end">${esc(fmtWhen(hist[hist.length - 1].t))}</text>
+    </svg>`;
+  }
+  function drawCharts(root = document) {
+    root.querySelectorAll(".chart[data-repo]").forEach(w => {
+      const repo = w.dataset.repo;
+      w.classList.toggle("animate", !drawnOnce[repo] && !REDUCED);
+      drawChart(w);
+      drawnOnce[repo] = true;
+    });
+  }
+
+  /* ---------- render everything ---------- */
+  function renderAll(list) {
+    list.forEach((ch, i) => {
+      let art = filesEl.querySelector(`[data-repo="${CSS.escape(ch.repo)}"]`);
+      const rec = store[ch.repo] || { status: "error" };
+      const sig = rec.status + "|" + (rec.raw || "") + "|" + (rec.stale ? 1 : 0);
+      if (!art) {
+        art = document.createElement("article");
+        art.className = "file rise";
+        art.style.setProperty("--i", i + 2);
+        art.dataset.repo = ch.repo;
+        art.setAttribute("aria-label", ch.name);
+        filesEl.appendChild(art);
+      }
+      if (art.dataset.sig !== sig) {
+        const isFirst = !art.dataset.sig;
+        if (rec.status === "ok") {
+          const h = (Array.isArray(rec.d.history) ? rec.d.history : []).filter(x => x && x.t && !isNaN(Date.parse(x.t))).sort((a, b) => Date.parse(a.t) - Date.parse(b.t));
+          chartData[ch.repo] = { hist: h, hasF: !!(rec.d.instagram && isNum(rec.d.instagram.followers)), hasS: !!(rec.d.youtube && isNum(rec.d.youtube.subscribers)) };
+        }
+        art.innerHTML = viewOf(ch, rec, isFirst);
+        art.dataset.sig = sig;
+        drawCharts(art);
+        settleIn(art);
+        // progress bars grow once the markup is in the page
+        requestAnimationFrame(() => requestAnimationFrame(() => art.querySelectorAll(".meter").forEach(m => m.classList.add("go"))));
+      }
+    });
+    renderHero(list);
+  }
+
+  function renderHero(list) {
+    let total = 0, ig = 0, yt = 0, live = 0, delta = 0, anyDelta = false;
+    const notLive = [];
+    list.forEach(ch => {
+      const rec = store[ch.repo];
+      if (!rec || rec.status !== "ok") { notLive.push(ch.name); return; }
+      live++;
+      const d = rec.d;
+      const f = d.instagram && isNum(d.instagram.followers) ? d.instagram.followers : 0;
+      const s = d.youtube && isNum(d.youtube.subscribers) ? d.youtube.subscribers : 0;
+      ig += f; yt += s; total += f + s;
+      const h = (Array.isArray(d.history) ? d.history : []).filter(x => x && x.t).sort((a, b) => Date.parse(a.t) - Date.parse(b.t));
+      if (h.length >= 2) { anyDelta = true; delta += (f - (+h[0].followers || 0)) + (s - (+h[0].subscribers || 0)); }
+    });
+    setNum($("#total"), total);
+    const line = $("#hero-line"), sub = $("#hero-sub"), dl = $("#hero-delta");
+    if (!live) {
+      line.textContent = "No numbers yet";
+      sub.textContent = "They show up here as soon as a channel posts its first reel.";
+    } else {
+      line.textContent = total === 1 ? "person follows your channels" : "people follow your channels";
+      sub.textContent = `${fmtN(ig)} on Instagram + ${fmtN(yt)} on YouTube, across ${live} ${plural(live, "channel", "channels")}.` + (notLive.length ? ` ${notLive.join(" and ")} ${notLive.length > 1 ? "aren't" : "isn't"} live yet.` : "");
+    }
+    if (anyDelta && delta !== 0) {
+      dl.hidden = false;
+      dl.innerHTML = `${delta > 0 ? "+" : "−"}${fmtN(Math.abs(delta))} <small>since the first check</small>`;
+    } else dl.hidden = true;
+  }
+
+  /* ---------- go ---------- */
+  $("#refresh").addEventListener("click", loadAll);
+  let rz;
+  addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => drawCharts(), 150); });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && lastCheck && Date.now() - lastCheck > REFRESH_MS) loadAll();
+    tick();
+  });
+  setInterval(tick, 30000);
+  timer = setInterval(loadAll, REFRESH_MS);
+  loadAll();
+})();
+</script>
+</body>
+</html>
