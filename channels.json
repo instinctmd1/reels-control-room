@@ -21,6 +21,17 @@
     "subscribers": 1000,
     "views_per_reel": 10000
    }
+  },
+  {
+   "name": "ONE RULE",
+   "repo": "instinctmd1/onerule-queue",
+   "instagram": "onerule.town",
+   "youtube": null,
+   "goals": {
+    "followers": 1000,
+    "subscribers": 1000,
+    "views_per_reel": 10000
+   }
   }
  ]
 }
